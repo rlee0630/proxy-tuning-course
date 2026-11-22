@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.venv/
+.cache/
+.env
+results/
+/proxy-tuning-local.bundle
+*.safetensors
+*.bin

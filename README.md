@@ -1,0 +1,46 @@
+# Confidence-Adaptive Proxy Tuning
+
+Qwen2.5-3B Base가 불확실한 토큰에서만 Qwen2.5-0.5B-Instruct와 Qwen2.5-0.5B Base를 호출하는 GSM8K 실험이다. 목표 지표는 Full Proxy 대비 정확도와 GPU 실측 시간이다. 현재 작업 세션에는 WSL GPU 장치가 노출되지 않아 실측 결과는 아직 없다.
+
+## WSL2에서 실행
+
+프로젝트 루트에서 기존 `~/envs/pytorch` 환경을 사용한다. 이 환경에서 확인한 버전은 Python 3.12.3, PyTorch 2.11.0+cu128이다. 첫 실행에는 PyPI와 Hugging Face에 접근할 수 있어야 한다. 모델과 데이터의 revision은 코드에 고정되어 있고 Hugging Face 기본 캐시는 WSL의 `~/.cache/huggingface`다.
+
+```bash
+cd ~/projects/proxy-tuning
+source ~/envs/pytorch/bin/activate
+nvidia-smi
+python -m pip install -r requirements.txt
+python -m scripts.check_qwen && python -m scripts.run_gsm8k
+```
+
+마지막 명령은 계획서 6절의 세 가지 GPU 확인을 통과하면 pilot을 시작한다. pilot만 실행하려면 `python -m scripts.run_gsm8k --pilot-only`를 사용한다. 이후 같은 설정으로 `python -m scripts.run_gsm8k`를 실행하면 완료한 문항의 측정치를 재사용한다.
+
+## 생성과 캐시
+
+세 모드 모두 BF16, SDPA, batch size 1, greedy 생성, 최대 256토큰을 사용한다. Base 두 모델에는 같은 질문과 `Answer:` 접두사를 주고 Instruct에는 공식 채팅 템플릿의 assistant 시작 위치에 `Answer:`를 붙인다. Large tokenizer의 유효한 토큰과 ID가 다른 두 모델에도 있는지 로딩 시 검사한다. 이후 생성 토큰은 세 모델이 공유한다. 모든 모드가 `<|endoftext|>` 또는 `<|im_end|>`에서 종료한다.
+
+| 모드 | 다음 토큰 결정 |
+|---|---|
+| `large_only` | Large만 forward한다. 단독 실행 시 작은 모델을 로딩하지 않는다. |
+| `full_proxy` | 매 토큰에서 FP32로 `large + α × (expert − anti)`를 계산한다. 기본 α는 1이다. |
+| `adaptive_proxy` | Large의 top-2 logit margin 또는 top-1 확률이 임계값보다 작거나, entropy가 임계값보다 클 때 선택한 gate가 켜진다. |
+
+OFF에서는 작은 모델의 KV cache를 그대로 둔다. 다음 ON에서는 모델별 커서 이후의 생성 토큰을 한 번의 causal forward에 넣고 마지막 위치의 logits를 취한다. 첫 ON이 늦으면 그 모델의 프롬프트도 함께 넣는다. 끝까지 OFF인 꼬리 구간에는 catch-up 비용이 없다. [원본 Proxy Tuning 생성 루프](https://github.com/alisawuffles/proxy-tuning/blob/main/modeling/dexperts.py) · [사용한 Transformers 버전의 Qwen2 forward](https://github.com/huggingface/transformers/blob/v5.24.0/src/transformers/models/qwen2/modeling_qwen2.py)
+
+`scripts.check_qwen`은 짧은 실제 GPU 생성으로 다음 세 가지를 확인한다.
+
+1. Large-only와 Full Proxy가 각 12토큰을 생성한다.
+2. Margin gate를 항상 ON/OFF로 설정했을 때 각 기준 모드와 생성 ID 및 작은 모델의 처리 토큰 수가 일치한다.
+3. OFF에서 시작한 뒤 ON으로 전환하고 중간에도 두 토큰을 건너뛴다. 두 작은 모델에 전달된 실제 입력 길이를 확인하고, 각 ON 위치의 전체 유효 vocabulary logits를 같은 prefix의 순차 계산과 비교한다. BF16 비교 허용치는 `atol=0.25`, `rtol=0.015625`이며 관측된 최대 절대 오차도 출력한다.
+
+## GSM8K 평가
+
+- **Calibration**은 seed 42로 뽑은 train 16문항의 Large-only 생성 경로를 사용한다. 각 지표의 토큰별 분포에서 기본 ON 목표 50%에 해당하는 분위수를 정하고 임계값을 고정한다. 동점과 생성 경로 차이 때문에 실제 ON 비율은 달라질 수 있다.
+- **Pilot**은 test 앞 50문항에서 두 기준 모드와 세 gate를 비교한다. `--pilot-size`로 50~100을 지정할 수 있다. 원본 평가 방식에 따라 다음 질문이나 코멘트 앞에서 출력을 자르고 마지막 숫자를 읽는다. 쉼표를 정리하고 부호와 소수점을 보존해 gold의 `####` 뒤 숫자와 비교한다. [원본 GSM 평가](https://github.com/alisawuffles/proxy-tuning/blob/main/eval/gsm/run_eval.py) · [GSM8K 데이터](https://huggingface.co/datasets/openai/gsm8k)
+- **시간 측정**은 각 방식의 CUDA warm-up 후 시작한다. 문항마다 실행 순서를 순환시키고 GPU를 동기화해 프롬프트 토큰화부터 출력 디코딩까지의 벽시계 시간을 잰다. 모델 로딩과 채점은 측정 구간 밖이다. 같은 test 5문항에서 EOS를 무시하고 64토큰씩 생성한 시간도 비교한다.
+- **전체 평가**는 적격 gate 중 pilot의 평균 task latency가 가장 짧은 한 가지와 두 기준 모드를 대상으로 한다. 적격 조건은 Full Proxy보다 task와 고정 길이 평균 시간이 모두 짧고, pilot 정답 수 차이가 한 문항 이내이거나 더 높은 것이다. 적격 gate가 없으면 pilot에서 종료한다. 전체 1,319문항 결과와 선택에 쓰인 pilot을 제외한 나머지 문항 결과를 함께 출력한다.
+
+`results/gsm8k/gsm8k.jsonl`에는 설정, train 임계값, 문항별 예측, 실제 시간, 생성 토큰 수, ON 횟수, 두 작은 모델의 처리 토큰 합계(프롬프트 포함), catch-up 시간이 기록된다. Catch-up 시간은 OFF 직후 ON에서 두 작은 모델이 누락분과 현재 입력을 함께 처리한 CUDA event 구간이다. 첫 ON이 지연됐다면 프롬프트 처리도 포함한다. 출력 표에는 문항당 시간과 Full 대비 speedup, 전체 생성 토큰 기준 ON 비율이 표시된다. 정확도–latency 그림은 같은 폴더의 `accuracy-latency.png`에 저장된다.
+
+이 작업 폴더에는 시작 시 계획서만 있었다. Qwen 구현과 GSM8K 채점기는 공개된 업스트림 소스를 참고해 작성했다. 수정된 업스트림 코드를 공개 배포하기 전에는 원본 라이선스와 저자 허가를 확인해야 한다. [원본 저장소](https://github.com/alisawuffles/proxy-tuning)

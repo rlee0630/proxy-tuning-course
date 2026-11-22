@@ -1,0 +1,4 @@
+# Use the CUDA build of torch already installed in ~/envs/pytorch.
+transformers==5.24.0
+datasets==5.2.0
+matplotlib>=3.10,<4
