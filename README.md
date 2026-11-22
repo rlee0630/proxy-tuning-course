@@ -2,6 +2,8 @@
 
 Qwen2.5-3B Base가 불확실한 토큰에서만 Qwen2.5-0.5B-Instruct와 Qwen2.5-0.5B Base를 호출하는 GSM8K 실험이다. WSL2의 RTX 5070 Ti 16GB 한 장에서 Full Proxy 대비 정확도와 문항당 추론 시간을 비교한다.
 
+GSM8K 전체 1,319문항에서 Large-only가 정확도 63.68%, 문항당 4.373초로 가장 좋은 결과를 냈다. Top-1 probability gate는 Full Proxy 대비 정답 수가 542개에서 545개로 바뀌었고, 평균 추론 시간은 6.709초에서 5.598초로 16.56% 줄었다.
+
 ## WSL2에서 실행
 
 프로젝트 루트에서 기존 `~/envs/pytorch` 환경을 사용한다. 이 환경에서 확인한 버전은 Python 3.12.3, PyTorch 2.11.0+cu128이다. 첫 실행에는 PyPI와 Hugging Face에 접근할 수 있어야 한다. 모델과 데이터의 revision은 코드에 고정되어 있고 Hugging Face 기본 캐시는 WSL의 `~/.cache/huggingface`다.
@@ -44,6 +46,20 @@ OFF에서는 작은 모델의 KV cache를 그대로 둔다. 다음 ON에서는 �
 `results/gsm8k/gsm8k.jsonl`에는 설정, train 임계값, 문항별 예측, 실제 시간, 생성 토큰 수, ON 횟수, 두 작은 모델의 처리 토큰 합계(프롬프트 포함), catch-up 시간이 기록된다. Catch-up 시간은 OFF 직후 ON에서 두 작은 모델이 누락분과 현재 입력을 함께 처리한 CUDA event 구간이다. 첫 ON이 지연됐다면 프롬프트 처리도 포함한다. 출력 표에는 문항당 시간과 Full 대비 speedup, 전체 생성 토큰 기준 ON 비율이 표시된다. 정확도–latency 그림은 같은 폴더의 `accuracy-latency.png`에 저장된다.
 
 ## RTX 5070 Ti 측정 결과
+
+### 전체 평가
+
+| 전체 test 방식 | 정답 / 1,319 | 정확도 | 초/문항 | Full 대비 배속 | ON 비율 | 작은 모델 입력 토큰/문항 | Catch-up 초/문항 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Large-only | 840 | 63.68% | 4.373 | 1.534× | 0% | 0.0 | 0 |
+| Full Proxy | 542 | 41.09% | 6.709 | 1.000× | 100% | 551.5 | 0 |
+| Top-1 probability | 545 | 41.32% | 5.598 | 1.198× | 53.24% | 549.8 | 0.690 |
+
+Full과 top-1 gate는 같은 475문항을 맞혔다. Top-1만 맞힌 문항은 70개, Full만 맞힌 문항은 67개여서 순차이는 3개였다. Gate 선택에 쓴 앞 50문항을 제외해도 Large-only는 815/1,269 (64.22%, 4.264초), Full은 517/1,269 (40.74%, 6.517초), top-1은 520/1,269 (40.98%, 5.423초)였다.
+
+이 모델·프롬프트 조합에서는 두 Proxy 방식 모두 Large-only보다 정확도가 낮았다. 예를 들어 첫 test 문항에서 Full은 풀이에 `9 × $2 = $18`을 쓴 뒤 최종 답을 `$48`로 바꿨고, Large-only는 18을 답했다. 채점기는 세 방식 모두 같은 규칙으로 마지막 숫자를 추출했다. [문항별 출력과 실측치](results/gsm8k/gsm8k.jsonl) · [정확도–시간 그림](results/gsm8k/accuracy-latency.png)
+
+### Pilot
 
 GSM8K test 앞 50문항에서 top-1 probability gate는 Full Proxy와 같은 25문항을 맞히면서 문항당 시간을 11.581초에서 10.036초로 줄였다. 같은 길이로 64토큰씩 생성한 비교에서도 2.920초에서 2.679초로 줄었다. Large-only도 25문항을 맞혔고 문항당 시간이 가장 짧았다.
 
