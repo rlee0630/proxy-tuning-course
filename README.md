@@ -1,6 +1,6 @@
 # Confidence-Adaptive Proxy Tuning
 
-Qwen2.5-3B Base가 불확실한 토큰에서만 Qwen2.5-0.5B-Instruct와 Qwen2.5-0.5B Base를 호출하는 GSM8K 실험이다. 목표 지표는 Full Proxy 대비 정확도와 GPU 실측 시간이다. 현재 작업 세션에는 WSL GPU 장치가 노출되지 않아 실측 결과는 아직 없다.
+Qwen2.5-3B Base가 불확실한 토큰에서만 Qwen2.5-0.5B-Instruct와 Qwen2.5-0.5B Base를 호출하는 GSM8K 실험이다. WSL2의 RTX 5070 Ti 16GB 한 장에서 Full Proxy 대비 정확도와 문항당 추론 시간을 비교한다.
 
 ## WSL2에서 실행
 
@@ -32,7 +32,7 @@ OFF에서는 작은 모델의 KV cache를 그대로 둔다. 다음 ON에서는 �
 
 1. Large-only와 Full Proxy가 각 12토큰을 생성한다.
 2. Margin gate를 항상 ON/OFF로 설정했을 때 각 기준 모드와 생성 ID 및 작은 모델의 처리 토큰 수가 일치한다.
-3. OFF에서 시작한 뒤 ON으로 전환하고 중간에도 두 토큰을 건너뛴다. 두 작은 모델에 전달된 실제 입력 길이를 확인하고, 각 ON 위치의 전체 유효 vocabulary logits를 같은 prefix의 순차 계산과 비교한다. BF16 비교 허용치는 `atol=0.25`, `rtol=0.015625`이며 관측된 최대 절대 오차도 출력한다.
+3. OFF에서 시작한 뒤 ON으로 전환하고 중간에도 두 토큰을 건너뛴다. 두 작은 모델에 전달된 실제 토큰 ID와 길이를 확인하고, 각 ON 위치에서 전체 유효 vocabulary의 logits를 같은 prefix의 순차 계산과 비교한다. RTX 5070 Ti에서 독립적인 BF16 전체-prefix 재계산과 순차 계산 사이의 최대 절대 차이는 0.374였다. 이를 반영해 BF16 검증의 절대 허용치를 0.25에서 0.375로 조정했고 상대 허용치는 0.015625로 유지했다. BF16 top-1 일치를 확인하고, 같은 입력을 FP32로 재생해 모든 logit의 절대 오차가 0.0001 이하인지도 확인한다. 실제 catch-up의 최대 절대 오차는 Expert에서 BF16 0.28125, FP32 0.0000136이었고 Anti-Expert에서 BF16 0.20703, FP32 0.0000110이었다.
 
 ## GSM8K 평가
 
