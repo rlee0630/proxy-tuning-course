@@ -4,6 +4,12 @@ __pycache__/
 .cache/
 .env
 results/
+/slides/
+*.log
+*.sqlite3
+*.sqlite3-*
+*.db
+*:Zone.Identifier
 /proxy-tuning-local.bundle
 *.safetensors
 *.bin

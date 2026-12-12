@@ -1,0 +1,86 @@
+{
+  "protocol": 1,
+  "settings": {
+    "metrics": [
+      "entropy",
+      "least_confidence",
+      "probability_gap",
+      "renyi2"
+    ],
+    "test_seeds": [
+      42
+    ],
+    "split_seed": 42,
+    "calibration_seed": 123,
+    "calibration_fraction": 0.2,
+    "target_rates": [],
+    "matched_rates": [],
+    "samples": 5,
+    "temperature": 0.8,
+    "top_p": 0.95,
+    "max_new_tokens": 512,
+    "alpha": 1.0,
+    "allowed_drop": 0.02,
+    "calibration_limit": 0,
+    "test_limit": 0,
+    "bootstrap_draws": 5000,
+    "diagnostic_tasks": 0,
+    "rollout_pairs": 0,
+    "decoding": "sampling",
+    "evaluation": "pass@5",
+    "frozen_from": "results/selective-code/humaneval/greedy/b9d58c8303044435",
+    "dataset": "humaneval",
+    "source": [
+      "openai/openai_humaneval",
+      "7dce6050a7d6d172f3cc5c32aa97f52fa1a2e544"
+    ],
+    "stops": [
+      "\ndef ",
+      "\nclass ",
+      "\nif __name__",
+      "\nprint("
+    ]
+  },
+  "models": {
+    "Qwen/Qwen2.5-3B": "3aab1f1954e9cc14eb9509a215f9e5ca08227a9b",
+    "Qwen/Qwen2.5-0.5B": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+    "Qwen/Qwen2.5-Coder-0.5B": "8123ea2e9354afb7ffcc6c8641d1b2f5ecf18301"
+  },
+  "source_sha256": {
+    "modeling/qwen_proxy.py": "43cb69dc8fd3235c47395baa2e6a671943381154b41f43ea1ee3dac2e8750cc3",
+    "modeling/lazy_cache.py": "80a994bd3cc117ac37d01c21ba0a460c8c3e854460da91e3cb1c4c222c2d4a59",
+    "modeling/uncertainty.py": "682e106d0bb07a4acf1ee68234576721295b2114922c0ff3e3bcb589f1cbe983",
+    "eval/code/protocol.py": "d307749ca3c0dea4f4ddd6dbdd6735bc0e512b267ad8acfd2958f92a71623481",
+    "eval/code/store.py": "81365300341402a50b65de980d0bf22e620861da3b9d0f5c525968ad93f2a254",
+    "eval/code/worker.py": "b8e6ed7f4a53c6ccb1434f7853d81da8d5a5c67626659c6cd92eb95b55246c7b",
+    "eval/code/grader.py": "841767880ee2a75391071d0bce6a5ead4b666961642db6a8b4d7c388beb42ea8",
+    "eval/code/Dockerfile": "d0f8f80f4778ecadff13f6dd2a4b241d36a361b8d60cf555879358ef14a8dc5a",
+    "eval/code/analysis.py": "33408c87b3665058f30054006ce7d55563e3de1a7cbcfa6eb68da8306f600007",
+    "scripts/run_selective_code.py": "a284be3b193da392a3e30f232c6e9fd33cab5cfb88c650a77c0439f2bfd0de61",
+    "eval/code/frozen_sampling.py": "941a59b1e2fa9d0ddd07294f2836954074dbf0e8852468fdb27cfdff35b95b61"
+  },
+  "frozen_reference": {
+    "path": "results/selective-code/humaneval/greedy/b9d58c8303044435",
+    "problems_sha256": "a6e19a9fce4a99e7c17ca6b0146577bd0e1af9dee3d21f884bd460b8d4f2ca23",
+    "frozen_sha256": "a44b935c01937690c1291a00a25c98e29590dd2f7f30e2f12f3bddbe2434359a",
+    "summary_sha256": "85f8285a1d9994673d141317116ae1621f7c7df14298c54362282c038f572671",
+    "grader_image": "sha256:c110066293b00499bc6eebe500f48ce5269f1ef0cda1313dff71ad3afd4b189c",
+    "inference_environment": {
+      "capability": [
+        12,
+        0
+      ],
+      "cuda": "12.8",
+      "gpu": "NVIDIA GeForce RTX 5070 Ti",
+      "packages": {
+        "datasets": "5.2.0",
+        "numpy": "2.5.4",
+        "tokenizers": "0.23.3",
+        "torch": "2.11.0+cu128",
+        "transformers": "5.24.0"
+      }
+    },
+    "calibration_problems": 33,
+    "test_problems": 131
+  }
+}

@@ -1,4 +1,5 @@
 """The three short GPU checks in section 6 of the project plan."""
+import argparse
 from contextlib import ExitStack
 from math import inf
 
@@ -11,14 +12,24 @@ from modeling.uncertainty import Gate
 
 @torch.inference_mode()
 def main():
-    engine = QwenProxy()
-    question = "A box has seven rows of six apples each. How many apples are in the box?"
-    large = engine.generate(question, "large_only", 12, fixed=True)
-    full = engine.generate(question, "full_proxy", 12, fixed=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--code", action="store_true", help="Check raw completion prompts and the Coder base expert")
+    args = parser.parse_args()
+    engine = QwenProxy(code=args.code)
+    question = ("def count_apples(rows, apples_per_row):\n    " if args.code else
+                "A box has seven rows of six apples each. How many apples are in the box?")
+
+    def generate(mode, **kwargs):
+        rng = torch.Generator(device="cuda:0").manual_seed(42) if args.code else None
+        return engine.generate(question, mode, 12, fixed=True, generator=rng, **kwargs)
+
+    large = generate("large_only")
+    full = generate("full_proxy")
     print(f"1. {torch.cuda.get_device_name()}\nlarge_only: {large.text!r}\nfull_proxy: {full.text!r}")
 
-    for threshold, reference, calls in ((inf, full, 12), (-inf, large, 0)):
-        result = engine.generate(question, "adaptive_proxy", 12, fixed=True, gate=Gate("margin", threshold))
+    metric, always_on = ("entropy", -inf) if args.code else ("margin", inf)
+    for threshold, reference, calls in ((always_on, full, 12), (-always_on, large, 0)):
+        result = generate("adaptive_proxy", gate=Gate(metric, threshold))
         assert result.ids == reference.ids and result.proxy_steps == calls
         assert result.small_tokens == reference.small_tokens
     print("2. Always-ON and Always-OFF token IDs and small-model input counts match.")

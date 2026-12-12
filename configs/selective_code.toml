@@ -1,0 +1,23 @@
+# Separate outputs are selected by protocol hash. Limits of zero use the full split.
+datasets = ["humaneval", "ds1000"]
+metrics = ["entropy", "least_confidence", "probability_gap", "renyi2"]
+test_seeds = [42, 43, 44]
+split_seed = 42
+calibration_seed = 123
+calibration_fraction = 0.20
+target_rates = [0.10, 0.25, 0.50, 0.75, 0.90]
+# Compare all metrics near a common *observed* calibration call rate on test.
+# Use [] to run only the fastest qualifying candidate per metric.
+matched_rates = [0.50]
+samples = 20
+temperature = 0.8
+top_p = 0.95
+max_new_tokens = 512
+alpha = 1.0
+allowed_drop = 0.02
+calibration_limit = 0
+test_limit = 0
+bootstrap_draws = 5000
+diagnostic_tasks = 10
+# Optional paired continuations from one fixed prefix of each diagnostic sample.
+rollout_pairs = 0
