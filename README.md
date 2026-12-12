@@ -1,27 +1,27 @@
 # Selective Proxy-Tuning
 
-기본 모델이 다음 토큰을 예측하기 어려울 때만 두 보조 모델로 예측을 보정하는 방법이다. 모든 토큰을 보정하는 Full Proxy와 비교해 정확도와 생성 시간이 어떻게 달라지는지 평가했다. [원논문](https://arxiv.org/abs/2401.08565)
+Selective proxy-tuning uses two auxiliary models to adjust the base model’s predictions only when it is uncertain about the next token. We compare its accuracy and generation time with Full Proxy, which applies guidance at every step. [Original paper](https://arxiv.org/abs/2401.08565)
 
-기본 모델은 Qwen2.5-3B, Anti-expert는 Qwen2.5-0.5B다. Expert로는 수학 문제에 Qwen2.5-0.5B-Instruct를, 코드 생성에 Qwen2.5-Coder-0.5B를 사용했다. 보정을 건너뛴 동안의 토큰은 다음 보조 모델 호출 때 한꺼번에 처리해 KV 캐시를 갱신한다.
+We use Qwen2.5-3B as the base model and Qwen2.5-0.5B as the anti-expert. The expert is Qwen2.5-0.5B-Instruct for math and Qwen2.5-Coder-0.5B for code. When guidance resumes, each auxiliary model processes the skipped tokens in a single forward pass to update its KV cache.
 
-## 실험 결과
+## Results
 
-| 평가 | 선택 기준 | Base-only 점수 | Full Proxy 점수 | Selective 점수 | 평균 생성 시간 (Full → Selective) |
+| Evaluation | Selection metric | Base-only score | Full Proxy score | Selective score | Mean generation time (Full → Selective) |
 |---|---|---:|---:|---:|---:|
-| GSM8K 정확도 | Top-1 확률 | 63.68% | 41.09% | 41.32% | 6.709 → 5.598초/문항 |
-| HumanEval greedy pass@1 | Entropy | 38.17% | 23.66% | 35.11% | 1.597 → 0.986초/답안 |
-| HumanEval sampling pass@5 | Entropy | 60.31% | 43.51% | 53.44% | 2.985 → 1.394초/답안 |
+| GSM8K accuracy | Top-1 probability | 63.68% | 41.09% | 41.32% | 6.709 → 5.598 s/problem |
+| HumanEval greedy pass@1 | Entropy | 38.17% | 23.66% | 35.11% | 1.597 → 0.986 s/completion |
+| HumanEval sampling pass@5 | Entropy | 60.31% | 43.51% | 53.44% | 2.985 → 1.394 s/completion |
 
-세 평가 모두 Base-only의 점수가 가장 높았다. 선택적 보정의 효과는 Full Proxy를 기준으로 비교했다.
+Base-only scored highest in all three evaluations. The gains below are relative to Full Proxy.
 
-- **GSM8K**에서는 1,319문항 중 정답이 542개에서 545개로 늘었고, 문항당 생성 시간이 16.56% 줄었다. [결과 그래프](results/gsm8k/accuracy-latency.png)
-- **HumanEval**에서는 33문항으로 보정한 네 지표의 임계값을 greedy와 sampling에 공통으로 적용해 같은 131문항에서 평가했다. 문제당 5개 답안을 생성한 sampling에서 Entropy는 pass@5를 9.92%p 높이고 답안당 생성 시간을 53.29% 줄였다. 선택 방식 중 최고 pass@5는 Probability gap의 54.20%였다. [Greedy 결과](results/selective-code/humaneval/greedy/b9d58c8303044435/test-summary.csv) · [Sampling 결과](results/selective-code/humaneval/sampling-pass5/6b66b601f22f9de7/test-summary.csv)
+- **GSM8K** — Selective guidance increased the number of correct answers from 542 to 545 out of 1,319 and reduced mean generation time per problem by 16.56%. [Results plot](results/gsm8k/accuracy-latency.png)
+- **HumanEval** — We calibrated thresholds for four uncertainty metrics on 33 problems using greedy decoding, then reused them for both greedy decoding and sampling on the same 131 test problems. With five sampled completions per problem, entropy raised pass@5 by 9.92 percentage points and reduced mean generation time per completion by 53.29%. Probability gap had the highest selective pass@5 at 54.20%. [Greedy results](results/selective-code/humaneval/greedy/b9d58c8303044435/test-summary.csv) · [Sampling results](results/selective-code/humaneval/sampling-pass5/6b66b601f22f9de7/test-summary.csv)
 
-**DS-1000**은 200문항을 보정용 40문항과 테스트용 160문항으로 나누어 pass@5를 평가 중이다. [실험 설정](configs/ds1000_sampling_pass5.toml)
+**DS-1000** pass@5 evaluation is in progress on a subset of 200 problems, with 40 for calibration and 160 for testing. [Experiment configuration](configs/ds1000_sampling_pass5.toml)
 
-## 실행
+## Running the experiments
 
-CUDA용 PyTorch 환경에서 아래 명령을 실행한다. HumanEval 채점에는 Docker가 필요하다.
+Use a CUDA-enabled PyTorch environment. HumanEval grading also requires Docker.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -30,4 +30,4 @@ docker build --target humaneval -t proxy-grade-humaneval eval/code
 python -m scripts.run_selective_code run --config configs/humaneval_greedy.toml
 ```
 
-HumanEval sampling을 재현할 때는 `frozen_from`을 완료된 로컬 greedy 실행의 결과 디렉터리로 지정한다. [Sampling 설정](configs/humaneval_sampling_pass5.toml)
+To reproduce HumanEval sampling, set `frozen_from` to the output directory of a completed local greedy run. [Sampling configuration](configs/humaneval_sampling_pass5.toml)
