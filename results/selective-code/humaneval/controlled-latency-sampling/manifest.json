@@ -1,0 +1,133 @@
+{
+  "config": {
+    "reference": "results/selective-code/humaneval/sampling-pass5/6b66b601f22f9de7",
+    "output": "results/selective-code/humaneval/controlled-latency-sampling",
+    "subset_size": 30,
+    "subset_seed": 42,
+    "order_seed": 42,
+    "telemetry_seconds": 1.5
+  },
+  "reference_files": {
+    "manifest.json": "e35031d67015bcd40185d309d83d0a52f94a650968c2fbc26aab8439785a84b7",
+    "frozen.json": "a44b935c01937690c1291a00a25c98e29590dd2f7f30e2f12f3bddbe2434359a",
+    "problems.json": "a6e19a9fce4a99e7c17ca6b0146577bd0e1af9dee3d21f884bd460b8d4f2ca23",
+    "test-summary.csv": "9ba9794378fb65461bab3eef94ec820a5f9feb0f1902b170c567301f0a0c96c2"
+  },
+  "settings": {
+    "metrics": [
+      "entropy",
+      "least_confidence",
+      "probability_gap",
+      "renyi2"
+    ],
+    "test_seeds": [
+      42
+    ],
+    "split_seed": 42,
+    "calibration_seed": 123,
+    "calibration_fraction": 0.2,
+    "target_rates": [],
+    "matched_rates": [],
+    "samples": 5,
+    "temperature": 0.8,
+    "top_p": 0.95,
+    "max_new_tokens": 512,
+    "alpha": 1.0,
+    "allowed_drop": 0.02,
+    "calibration_limit": 0,
+    "test_limit": 0,
+    "bootstrap_draws": 5000,
+    "diagnostic_tasks": 0,
+    "rollout_pairs": 0,
+    "decoding": "sampling",
+    "evaluation": "pass@5",
+    "frozen_from": "results/selective-code/humaneval/greedy/b9d58c8303044435",
+    "dataset": "humaneval",
+    "source": [
+      "openai/openai_humaneval",
+      "7dce6050a7d6d172f3cc5c32aa97f52fa1a2e544"
+    ],
+    "stops": [
+      "\ndef ",
+      "\nclass ",
+      "\nif __name__",
+      "\nprint("
+    ]
+  },
+  "models": {
+    "Qwen/Qwen2.5-3B": "3aab1f1954e9cc14eb9509a215f9e5ca08227a9b",
+    "Qwen/Qwen2.5-0.5B": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+    "Qwen/Qwen2.5-Coder-0.5B": "8123ea2e9354afb7ffcc6c8641d1b2f5ecf18301"
+  },
+  "frozen": {
+    "primary": {
+      "entropy": {
+        "method": "entropy@0.1",
+        "threshold": 1.3534226417541504,
+        "target_rate": 0.1
+      },
+      "least_confidence": {
+        "method": "least_confidence@0.1",
+        "threshold": 0.45872870087623596,
+        "target_rate": 0.1
+      },
+      "probability_gap": {
+        "method": "probability_gap@0.1",
+        "threshold": 0.7202799320220947,
+        "target_rate": 0.1
+      },
+      "renyi2": {
+        "method": "renyi2@0.1",
+        "threshold": 0.8899027109146118,
+        "target_rate": 0.1
+      }
+    },
+    "matched": {}
+  },
+  "threshold_origin": "results/selective-code/humaneval/greedy/b9d58c8303044435",
+  "methods": [
+    "large_only",
+    "expert_only",
+    "full_proxy",
+    "entropy@0.1",
+    "least_confidence@0.1",
+    "probability_gap@0.1",
+    "renyi2@0.1"
+  ],
+  "tasks": [
+    "HumanEval/68",
+    "HumanEval/28",
+    "HumanEval/151",
+    "HumanEval/22",
+    "HumanEval/52",
+    "HumanEval/158",
+    "HumanEval/116",
+    "HumanEval/124",
+    "HumanEval/0",
+    "HumanEval/108",
+    "HumanEval/76",
+    "HumanEval/91",
+    "HumanEval/39",
+    "HumanEval/97",
+    "HumanEval/79",
+    "HumanEval/110",
+    "HumanEval/30",
+    "HumanEval/145",
+    "HumanEval/101",
+    "HumanEval/81",
+    "HumanEval/12",
+    "HumanEval/86",
+    "HumanEval/43",
+    "HumanEval/127",
+    "HumanEval/107",
+    "HumanEval/58",
+    "HumanEval/16",
+    "HumanEval/63",
+    "HumanEval/146",
+    "HumanEval/120"
+  ],
+  "warmup": "One sampled 4-token warm-up per method per session",
+  "timing": "Original QwenProxy.generate synchronized internal seconds",
+  "runner_sha256": "946b9374a69eae2e96a32c09a28e48b54cb412d06aa256af0f745274f33bf528",
+  "plan_sha256": "bb87a7f388c41db8d948c97739a6b18ef99548413b49dd8666fc2c2b6ef7873b"
+}

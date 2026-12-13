@@ -1,0 +1,6 @@
+reference = "results/selective-code/humaneval/sampling-pass5/6b66b601f22f9de7"
+output = "results/selective-code/humaneval/controlled-latency-sampling"
+subset_size = 30
+subset_seed = 42
+order_seed = 42
+telemetry_seconds = 1.5

@@ -31,3 +31,16 @@ python -m scripts.run_selective_code run --config configs/humaneval_greedy.toml
 ```
 
 To reproduce HumanEval sampling, set `frozen_from` to the output directory of a completed local greedy run. [Sampling configuration](configs/humaneval_sampling_pass5.toml)
+
+### Controlled HumanEval sampling latency
+
+From WSL, run the following commands to start the experiment. After an interruption, use the same tmux command to warm up all seven methods and resume at the first unsaved answer.
+
+```bash
+cd ~/projects/proxy-tuning
+~/envs/pytorch/bin/python -m scripts.run_controlled_latency plan
+tmux new-session -d -s humaneval-controlled-latency-sampling -c "$PWD" 'set -o pipefail; ~/envs/pytorch/bin/python -u -m scripts.run_controlled_latency run 2>&1 | tee -a results/selective-code/humaneval/controlled-latency-sampling/humaneval-controlled-latency-sampling.log'
+tail -f results/selective-code/humaneval/controlled-latency-sampling/humaneval-controlled-latency-sampling.log
+```
+
+To regenerate tables and figures from the completed run, use `~/envs/pytorch/bin/python -m scripts.run_controlled_latency report`.

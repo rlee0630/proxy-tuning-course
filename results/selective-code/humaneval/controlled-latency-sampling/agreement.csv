@@ -1,0 +1,8 @@
+method,prompt_match,rng_seed_match,token_ids_match,raw_match,solution_match,mean_length_delta,different_length_answers
+large_only,1.0,1.0,1.0,1.0,1.0,0.0,0
+expert_only,1.0,1.0,1.0,1.0,1.0,0.0,0
+full_proxy,1.0,1.0,1.0,1.0,1.0,0.0,0
+entropy@0.1,1.0,1.0,1.0,1.0,1.0,0.0,0
+least_confidence@0.1,1.0,1.0,1.0,1.0,1.0,0.0,0
+probability_gap@0.1,1.0,1.0,1.0,1.0,1.0,0.0,0
+renyi2@0.1,1.0,1.0,1.0,1.0,1.0,0.0,0
