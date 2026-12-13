@@ -46,12 +46,27 @@ def manifest(config, dataset):
 def directory(output, dataset, spec):
     digest = hashlib.sha256(json.dumps(spec, sort_keys=True).encode()).hexdigest()
     if spec["settings"].get("subset_size"):
-        return output / dataset / "sampling-pass5" / digest[:16]
+        parent = output / dataset / "sampling-pass5"
+        matches = [p.parent for p in parent.glob("*/manifest.json")
+                   if same_ds_generation(json.loads(p.read_bytes()), spec)]
+        if len(matches) > 1:
+            raise ValueError("Multiple compatible DS-1000 snapshots under this output")
+        return matches[0] if matches else parent / digest[:16]
     if spec.get("frozen_reference"):
         return output / dataset / "sampling-pass5" / digest[:16]
     if spec["settings"].get("decoding") == "greedy":
         return output / dataset / "greedy" / digest[:16]
     return output / dataset / digest[:16]
+
+
+def same_ds_generation(first, second):
+    # Grader/report repairs may resume the exact same saved generations.
+    # Keep all configuration, model, split, inference and selection hashes.
+    revisable = {"eval/code/grader.py", "eval/code/ds1000_worker.py", "eval/code/ds1000.py",
+                 "eval/code/store.py", "eval/code/Dockerfile"}
+    def identity(spec):
+        return dict(spec, source_sha256={p: h for p, h in spec["source_sha256"].items() if p not in revisable})
+    return json.dumps(identity(first), sort_keys=True) == json.dumps(identity(second), sort_keys=True)
 
 
 def attach_baselines(db, cfg, dataset, environment):
@@ -78,8 +93,21 @@ def attach_baselines(db, cfg, dataset, environment):
 def remember(db, key, data):
     value = json.dumps(data, sort_keys=True)
     db.execute("INSERT OR IGNORE INTO meta VALUES (?,?)", (key, value))
-    if db.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()[0] != value:
-        raise ValueError(f"Saved {key} differs from this environment. Use a separate --output.")
+    previous = db.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()[0]
+    if previous == value:
+        return
+    if key == "grader_image":
+        stored = json.loads(db.execute("SELECT value FROM meta WHERE key='manifest'").fetchone()[0])
+        if stored["settings"].get("subset_size") and stored["settings"]["dataset"] == "ds1000":
+            # Keep the original image on every already-graded answer; a new
+            # worker can resolve pending environment/native exceptions.
+            if "grader_image" not in {r[1] for r in db.execute("PRAGMA table_info(samples)")}:
+                db.execute("ALTER TABLE samples ADD COLUMN grader_image TEXT")
+            db.execute("UPDATE samples SET grader_image=? WHERE verdict IS NOT NULL AND grader_image IS NULL",
+                       (json.loads(previous),))
+            db.execute("UPDATE meta SET value=? WHERE key=?", (value, key))
+            return
+    raise ValueError(f"Saved {key} differs from this environment. Use a separate --output.")
 
 
 @contextmanager
@@ -93,7 +121,18 @@ def open_run(path, spec, config, dataset, *, create, snapshot_bytes=None):
         db.row_factory = sqlite3.Row
         try:
             db.executescript(SCHEMA)
-            remember(db, "manifest", spec)
+            manifest_key = "manifest"
+            if config.subset_size and (path / "manifest.json").exists():
+                original = json.loads((path / "manifest.json").read_bytes())
+                if not same_ds_generation(original, spec):
+                    raise ValueError("DS-1000 generation protocol differs from the stored run")
+                if original != json.loads(json.dumps(spec)):
+                    digest = hashlib.sha256(json.dumps(spec, sort_keys=True).encode()).hexdigest()[:16]
+                    manifest_key = "revision:" + digest
+                    revision_path = path / f"revision-{digest}.json"
+                    if not revision_path.exists():
+                        save_json(revision_path, spec)
+            remember(db, manifest_key, spec)
             if not (path / "manifest.json").exists():
                 save_json(path / "manifest.json", spec)
             snapshot = path / "problems.json"

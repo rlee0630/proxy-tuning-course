@@ -1,0 +1,21 @@
+{
+  "primary": {
+    "entropy": null,
+    "least_confidence": {
+      "method": "least_confidence@0.1",
+      "threshold": 0.5186504125595093,
+      "target_rate": 0.1
+    },
+    "probability_gap": {
+      "method": "probability_gap@0.9",
+      "threshold": 0.0001735091209411621,
+      "target_rate": 0.9
+    },
+    "renyi2": {
+      "method": "renyi2@0.1",
+      "threshold": 1.1228359937667847,
+      "target_rate": 0.1
+    }
+  },
+  "matched": {}
+}

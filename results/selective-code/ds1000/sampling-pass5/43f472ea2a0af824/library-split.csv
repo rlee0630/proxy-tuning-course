@@ -1,0 +1,8 @@
+library,calibration,test,subset
+Matplotlib,6,25,31
+Numpy,9,35,44
+Pandas,12,46,58
+Pytorch,3,11,14
+Scipy,4,17,21
+Sklearn,4,19,23
+Tensorflow,2,7,9

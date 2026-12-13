@@ -23,6 +23,8 @@ def write_split(path, tasks, split):
 
 
 def grade_pending(db, grader, tasks, rows, phase, methods):
+    if "grader_image" not in {r[1] for r in db.execute("PRAGMA table_info(samples)")}:
+        db.execute("ALTER TABLE samples ADD COLUMN grader_image TEXT")
     db.execute("""CREATE TABLE IF NOT EXISTS grading_errors
                   (at REAL, phase TEXT, method TEXT, seed INTEGER, task TEXT, draw INTEGER,
                    kind TEXT, image TEXT, detail TEXT)""")
@@ -40,7 +42,8 @@ def grade_pending(db, grader, tasks, rows, phase, methods):
             errors = []
             for row, (verdict, kind, detail) in zip(batch, pool.map(grade, batch)):
                 if verdict is not None:
-                    db.execute("UPDATE samples SET verdict=? WHERE rowid=?", (verdict, row["rowid"]))
+                    db.execute("UPDATE samples SET verdict=?, grader_image=? WHERE rowid=?",
+                               (verdict, grader.image, row["rowid"]))
                     completed += 1
                 else:
                     key = tuple(row[k] for k in ("phase", "method", "seed", "task", "draw"))

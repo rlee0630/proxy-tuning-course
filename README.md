@@ -11,13 +11,13 @@ We use Qwen2.5-3B as the base model and Qwen2.5-0.5B as the anti-expert. The exp
 | GSM8K accuracy | Top-1 probability | 63.68% | 41.09% | 41.32% | 6.709 → 5.598 s/problem |
 | HumanEval greedy pass@1 | Entropy | 38.17% | 23.66% | 35.11% | 1.597 → 0.986 s/completion |
 | HumanEval sampling pass@5 | Entropy | 60.31% | 43.51% | 53.44% | 2.985 → 1.394 s/completion |
+| DS-1000 sampling pass@5 | Least confidence | 41.88% | 30.00% | 42.50% | 3.719 → 2.086 s/completion |
 
-Base-only scored highest in all three evaluations. The gains below are relative to Full Proxy.
+Base-only scored highest on GSM8K and HumanEval. On DS-1000, least confidence solved one more test problem than base-only.
 
 - **GSM8K** — Selective guidance increased the number of correct answers from 542 to 545 out of 1,319 and reduced mean generation time per problem by 16.56%. [Results plot](results/gsm8k/accuracy-latency.png)
 - **HumanEval** — We calibrated thresholds for four uncertainty metrics on 33 problems using greedy decoding, then reused them for both greedy decoding and sampling on the same 131 test problems. With five sampled completions per problem, entropy raised pass@5 by 9.92 percentage points and reduced mean generation time per completion by 53.29%. Probability gap had the highest selective pass@5 at 54.20%. [Greedy results](results/selective-code/humaneval/greedy/b9d58c8303044435/test-summary.csv) · [Sampling results](results/selective-code/humaneval/sampling-pass5/6b66b601f22f9de7/test-summary.csv)
-
-**DS-1000** pass@5 evaluation is in progress on a subset of 200 problems, with 40 for calibration and 160 for testing. [Experiment configuration](configs/ds1000_sampling_pass5.toml)
+- **DS-1000** — We calibrated on 40 problems and sampled five completions per method on each of 160 test problems. Least confidence solved 68 problems, compared with 48 for Full Proxy, and reduced mean generation time per completion by 43.90%. [Test results](results/selective-code/ds1000/sampling-pass5/43f472ea2a0af824/test-summary.csv) · [Results by library](results/selective-code/ds1000/sampling-pass5/43f472ea2a0af824/test-by-library.csv) · [Experiment configuration](configs/ds1000_sampling_pass5.toml)
 
 ## Running the experiments
 

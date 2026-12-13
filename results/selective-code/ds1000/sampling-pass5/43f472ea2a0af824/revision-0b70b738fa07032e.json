@@ -1,0 +1,71 @@
+{
+  "protocol": 1,
+  "settings": {
+    "metrics": [
+      "entropy",
+      "least_confidence",
+      "probability_gap",
+      "renyi2"
+    ],
+    "test_seeds": [
+      42
+    ],
+    "split_seed": 42,
+    "calibration_seed": 123,
+    "calibration_fraction": 0.2,
+    "target_rates": [
+      0.1,
+      0.25,
+      0.5,
+      0.75,
+      0.9
+    ],
+    "matched_rates": [],
+    "samples": 5,
+    "temperature": 0.8,
+    "top_p": 0.95,
+    "max_new_tokens": 512,
+    "alpha": 1.0,
+    "allowed_drop": 0.02,
+    "calibration_limit": 0,
+    "test_limit": 0,
+    "bootstrap_draws": 5000,
+    "diagnostic_tasks": 0,
+    "rollout_pairs": 0,
+    "decoding": "sampling",
+    "evaluation": "pass@5",
+    "subset_size": 200,
+    "subset_seed": 42,
+    "humaneval_comparison": "results/selective-code/humaneval/sampling-pass5/6b66b601f22f9de7/test-summary.csv",
+    "dataset": "ds1000",
+    "source": [
+      "xlangai/DS-1000",
+      "5971d92ccc491efd513c72e5f80e1e97a07a269b"
+    ],
+    "stops": [
+      "</code>",
+      "\nEND SOLUTION"
+    ]
+  },
+  "models": {
+    "Qwen/Qwen2.5-3B": "3aab1f1954e9cc14eb9509a215f9e5ca08227a9b",
+    "Qwen/Qwen2.5-0.5B": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+    "Qwen/Qwen2.5-Coder-0.5B": "8123ea2e9354afb7ffcc6c8641d1b2f5ecf18301"
+  },
+  "source_sha256": {
+    "modeling/qwen_proxy.py": "43cb69dc8fd3235c47395baa2e6a671943381154b41f43ea1ee3dac2e8750cc3",
+    "modeling/lazy_cache.py": "80a994bd3cc117ac37d01c21ba0a460c8c3e854460da91e3cb1c4c222c2d4a59",
+    "modeling/uncertainty.py": "682e106d0bb07a4acf1ee68234576721295b2114922c0ff3e3bcb589f1cbe983",
+    "eval/code/protocol.py": "68f07b705c62e8a1ace041d0e51b7d1f583df29c0307326604a4c0f86d36f3b3",
+    "eval/code/store.py": "cf493930d560b0993c502f223ccce7df6582f6d2f2ec56ba6ed7ad4c613e49c9",
+    "eval/code/worker.py": "b8e6ed7f4a53c6ccb1434f7853d81da8d5a5c67626659c6cd92eb95b55246c7b",
+    "eval/code/grader.py": "964eae4640106bff8b3443b606473f875e45008ecaa45d307f52fa761e8c67b0",
+    "eval/code/Dockerfile": "86cbcc32b18340c7d93c682a9a5b85ee2abdd88d943b54748f1e4fd05a2790c0",
+    "eval/code/analysis.py": "33408c87b3665058f30054006ce7d55563e3de1a7cbcfa6eb68da8306f600007",
+    "scripts/run_selective_code.py": "a737da543665c1ecb5c2f4136e7f530829611c18e59cf30113e68d9087fbb3bc",
+    "eval/code/ds1000.py": "275b5c72c65f71f8eccbd4bcc3d24aa4930084088c979d92455e650875265232",
+    "eval/code/ds1000_worker.py": "30b8c6d7aa7b63c43e07aaa3e8aa7b5fbfde66a7e103335e03561b79871cc6e9",
+    "eval/code/frozen_sampling.py": "473a3058822b6b631c5d978639cf72237c08d06cbc7ce748844f40cbf18f7d88"
+  },
+  "humaneval_summary_sha256": "9ba9794378fb65461bab3eef94ec820a5f9feb0f1902b170c567301f0a0c96c2"
+}
